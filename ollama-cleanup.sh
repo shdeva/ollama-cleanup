@@ -164,6 +164,7 @@ main_loop() {
             [Qq])
                 echo "Exiting script."
                 break
+                ;;
             *)
                 echo "Invalid action selected."
                 ;;
