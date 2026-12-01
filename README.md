@@ -11,4 +11,4 @@ This command will:
 2.  Run the `setup.sh` script found in the repository.
 3.  Configure your environment by setting up the necessary aliases and executables in `~/.local/bin/ollama-cleanup`.
 
-After running this, remember to run `source ~/.profile` (or `source ~/.bashrc`) to activate the alias in your current terminal session.
+After running this, Ollama Cleanup can be invoked with terminal command `ollama-clean`. It is a self contained utility with options to uninstall or re-run the interactive setup script. Re-running the setup will re-clone the github files, applying any updates.
