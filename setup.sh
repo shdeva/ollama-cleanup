@@ -32,4 +32,19 @@ else
     echo "Added ollama-clean to $profile_file."
 fi
 
+source "$install_dir/config"
+if [[ ! -f "$SETTINGS_FILE" ]]; then
+    echo "Configure your Ollama deployment to finish installation."
+    if [[ -t 0 ]]; then
+        configure_environment
+    elif { : </dev/tty; } 2>/dev/null; then
+        configure_environment </dev/tty
+    else
+        echo "Error: Initial configuration needs an interactive terminal. Rerun setup in a terminal." >&2
+        exit 1
+    fi
+else
+    echo "Keeping existing Ollama Cleanup configuration."
+fi
+
 echo "Setup complete. If you ran setup directly, run 'source ~/.profile' in your shell, then run ollama-clean."

@@ -75,25 +75,22 @@ update_files() {
 reconfigure() {
     echo -e "\n--- Update and Reconfigure Ollama Environment ---"
     if ! update_files; then
-        echo "Configuration was not changed." >&2
-        return 1
-    fi
-    # Load the updated prompts before asking for the user's selection.
-    if ! source "$CORE_SCRIPT_SOURCE_DIR/config"; then
+        echo "Update failed. Continuing with the currently loaded configuration prompts." >&2
+    elif ! source "$CORE_SCRIPT_SOURCE_DIR/config"; then
         echo "Error: Could not load the updated configuration helper." >&2
-        return 1
+        echo "Continuing with the currently loaded configuration prompts." >&2
     fi
     configure_environment
 }
 
 configure_environment() {
     echo -e "\n--- Ollama Deployment Detection ---"
-    read -r -p "Type 'system' or 'container': " DEPLOYMENT_TYPE
+    read -r -p "Type 'system' or 'container': " DEPLOYMENT_TYPE || return 1
 
     case "$DEPLOYMENT_TYPE" in
         container)
             local container_name
-            read -r -p "Container name (e.g., ollama): " container_name
+            read -r -p "Container name (e.g., ollama): " container_name || return 1
             if [[ ! "$container_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
                 echo "ERROR: Enter a valid Docker container name."
                 return 1
