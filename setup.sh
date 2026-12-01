@@ -302,8 +302,8 @@ fi
 
 # 4. Source the profile file
 echo "4. Sourcing $PROFILE_FILE to activate the alias immediately..."
-if source "$PROFILE_FILE"; then
-    echo "✅ Success: Alias '$ALIAS_NAME' is now active in this terminal session."
+source "$PROFILE_FILE"
+echo "✅ Success: Alias '$ALIAS_NAME' is now active in this terminal session."
 else
     echo "⚠️ WARNING: Could not source $PROFILE_FILE. You must manually run 'source ~/.profile' or start a new terminal session for the alias to take effect."
 fi
