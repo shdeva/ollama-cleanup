@@ -6,6 +6,11 @@ CONTAINER_NAME=""
 OLLAMA_CMD="ollama"
 CORE_SCRIPT_SOURCE_DIR="$( cd "$(dirname "${BASH_SOURCE[0]}")" && pwd )" # Directory where this script resides
 
+if ! source "$CORE_SCRIPT_SOURCE_DIR/config"; then
+    echo "Error: Could not load configuration helper. Please rerun setup."
+    exit 1
+fi
+
 # --- Utility Functions ---
 
 # Function to run model listing (system or container specific)
@@ -73,46 +78,6 @@ uninstall_model() {
 
 # --- Interactive Menu ---
 
-# Reconfigures the environment variables ($CONTAINER_NAME, $OLLAMA_CMD)
-reconfigure() {
-    echo -e "\n--- Reconfigure Ollama Environment ---"
-    echo "Do you want to detect the deployment environment again?"
-    read -r -p "Type 'r' to re-run detection and 's' to skip: " reconfig_choice
-
-    if [[ "$reconfig_choice" =~ ^[Rr]$ ]]; then
-        echo -e "\n--- Ollama Deployment Detection ---"
-        echo "Is Ollama running system-wide (directly available via 'ollama') or inside a Docker container? (system | container): "
-        read -r -p "Type 'system' or 'container': " DEPLOYMENT_TYPE
-        
-        CONTAINER_NAME=""
-        IS_CONTAINER=false
-
-        case "$DEPLOYMENT_TYPE" in
-            container)
-                echo "What is the container name? (e.g., ollama): "
-                read -r CONTAINER_NAME
-                if [[ -z "$CONTAINER_NAME" ]]; then
-                    echo "❌ ERROR: Container name cannot be empty. Aborting reconfiguration."
-                    return 1
-                fi
-                IS_CONTAINER=true
-                echo "Configuration set for Container: $CONTAINER_NAME"
-                OLLAMA_CMD="docker exec \"$CONTAINER_NAME\" ollama"
-                ;;
-            system)
-                echo "Configuration set for System: (Default system ollama)"
-                OLLAMA_CMD="ollama"
-                ;;
-            *)
-                echo "❌ INVALID INPUT: Please enter 'system' or 'container'. Aborting reconfiguration."
-                return 1
-                ;;
-        esac
-    else
-        echo "Skipping reconfiguration."
-    fi
-}
-
 # Main loop
 main_loop() {
     while true; do
@@ -123,9 +88,10 @@ main_loop() {
         # 1. Display Options
         echo "Select an action:"
         echo "  [L] List Models & Uninstall"
-        echo "  [R] Reconfigure Environment (If details changed)"
+        echo "  [R] Update & Reconfigure Environment"
+        echo "  [U] Uninstall Ollama Cleanup"
         echo "  [Q] Quit"
-        read -r -p "Action? [L/R/Q]: " action
+        read -r -p "Action? [L/R/U/Q]: " action
 
         case "$action" in
             [Ll])
@@ -161,6 +127,13 @@ main_loop() {
             [Rr])
                 reconfigure
                 ;;
+            [Uu])
+                if bash "$CORE_SCRIPT_SOURCE_DIR/uninstall.sh"; then
+                    return 0
+                else
+                    echo "Uninstall cancelled or failed."
+                fi
+                ;;
             [Qq])
                 echo "Exiting script."
                 break
@@ -176,21 +149,10 @@ main_loop() {
 
 # --- Initialization ---
 
-# 1. Initial Check & Configuration (Called only when the script starts fresh)
-if [ -z "$CONTAINER_NAME" ]; then
-    echo "--- Initializing Configuration ---"
-    if [[ "$OLLAMA_CMD" == "ollama" ]]; then
-        # System Mode detected (or default)
-        CONTAINER_NAME=""
-        OLLAMA_CMD="ollama"
-        echo "INFO: Defaulting to System Mode (ollama command)."
-    else
-        # This path should ideally not be reached if the setup script worked correctly
-        echo "FATAL: Could not determine initial deployment mode. Please run the setup script first."
-        exit 1
-    fi
+if ! load_configuration; then
+    echo "Error: Could not load saved configuration; fix or remove $SETTINGS_FILE." >&2
+    exit 1
 fi
-
 
 # 2. Run the main loop
 main_loop

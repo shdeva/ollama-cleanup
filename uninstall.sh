@@ -1,57 +1,39 @@
-#!/bin/bash
-# Script to safely remove the ollama-clean utility components.
+#!/usr/bin/env bash
+# Remove the installation for the current user.
+set -e
 
-SCRIPT_DIR="$( cd "$(dirname "${BASH_SOURCE[0]}")" && pwd )"
-ALIAS_NAME="ollama-clean"
-PROFILE_FILE="$HOME/.profile"
+install_dir="$HOME/.local/bin/ollama-cleanup"
+settings_dir="$HOME/.config/ollama-cleanup"
+profile_file="$HOME/.profile"
 
-echo "--- Ollama Cleanup Utility Removal Tool ---"
-
-# 1. Alias Removal
-echo "1. Checking for alias definition in $PROFILE_FILE..."
-
-# Check if the alias exists in the profile file
-if grep -q "alias ${ALIAS_NAME}" "$PROFILE_FILE"; then
-    # Use sed to remove the line containing the alias definition
-    sed -i "/alias ${ALIAS_NAME}/d" "$PROFILE_FILE"
-    echo "✅ Success: Removed the '$ALIAS_NAME' alias definition from $PROFILE_FILE."
-else
-    echo "ℹ️ Info: Alias '$ALIAS_NAME' was not found in $PROFILE_FILE. Skipping alias removal."
+echo "This will remove $install_dir and the saved Ollama Cleanup settings."
+read -r -p "Type YES to uninstall: " confirmation
+if [[ "$confirmation" != "YES" ]]; then
+    echo "Uninstall cancelled."
+    exit 2
 fi
 
-# 2. File Removal (Core files)
-echo -e "\n2. Removing associated utility files from the directory..."
-
-# List files to remove (Be cautious, this removes all related files)
-FILES_TO_REMOVE=(
-    "ollama-cleanup.sh"
-    "ollama-cleanup-setup.sh"
-    "ollama-cleanup-uninstall.sh"
-)
-
-for file in "${FILES_TO_REMOVE[@]}"; do
-    if [ -f "$file" ]; then
-        rm -f "$file"
-        echo "✅ Success: Removed file $file."
-    else
-        echo "ℹ️ Info: File $file not found, skipping removal."
+# Match only the alias created by setup, leaving other profile content intact.
+printf -v quoted_script '%q' "$install_dir/ollama-cleanup.sh"
+export OLLAMA_CLEAN_ALIAS="alias ollama-clean='bash $quoted_script'"
+if [[ -f "$profile_file" ]] && grep -Fqx -- "$OLLAMA_CLEAN_ALIAS" "$profile_file"; then
+    profile_temp=$(mktemp "${profile_file}.ollama-clean.XXXXXXXX")
+    if ! awk '$0 != ENVIRON["OLLAMA_CLEAN_ALIAS"] { print }' "$profile_file" > "$profile_temp"; then
+        rm -f -- "$profile_temp"
+        echo "Error: Could not prepare profile cleanup." >&2
+        exit 1
     fi
-done
-
-# 3. Directory Cleanup (Optional but helpful)
-echo -e "\n3. Cleanup of the parent directory structure..."
-echo "⚠️ WARNING: Are you sure you want to remove the entire 'ollama-clean' directory? (This cannot be undone)"
-read -r -p "Type 'YES' in uppercase to proceed with directory removal: " confirmation
-
-if [[ "$confirmation" == "YES" ]]; then
-    # Use 'rm -rf' for forceful, recursive deletion of the directory
-    rm -rf "$SCRIPT_DIR"
-    echo "✅ Success: Entire directory structure removed."
-else
-    echo "Operation cancelled. Directory structure remains for manual cleanup."
+    if ! cat "$profile_temp" > "$profile_file"; then
+        echo "Error: Could not update $profile_file; prepared content is in $profile_temp." >&2
+        exit 1
+    fi
+    rm -f -- "$profile_temp"
 fi
 
-echo "================================================="
-echo "✨ Cleanup Complete! ✨"
-echo "The alias and associated scripts have been removed/cleaned up."
-echo "================================================="
+rm -f -- "$settings_dir/settings"
+if [[ -d "$settings_dir" ]]; then
+    rmdir -- "$settings_dir" 2>/dev/null || true
+fi
+rm -rf -- "$install_dir"
+
+echo "Ollama Cleanup was removed. Run 'unalias ollama-clean' in any open shell to clear its alias."

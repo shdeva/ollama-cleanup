@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Interactive configuration, sourced by ollama-cleanup.sh.
+
+SETTINGS_DIR="$HOME/.config/ollama-cleanup"
+SETTINGS_FILE="$SETTINGS_DIR/settings"
+
+load_configuration() {
+    local mode container_name
+    [[ -f "$SETTINGS_FILE" ]] || return 0
+    {
+        IFS= read -r mode || return 1
+        IFS= read -r container_name || return 1
+    } < "$SETTINGS_FILE"
+    case "$mode" in
+        system) CONTAINER_NAME=""; OLLAMA_CMD="ollama" ;;
+        container)
+            if [[ ! "$container_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
+                echo "Error: Invalid container name in $SETTINGS_FILE." >&2
+                return 1
+            fi
+            CONTAINER_NAME="$container_name"
+            OLLAMA_CMD="docker exec \"$CONTAINER_NAME\" ollama"
+            ;;
+        *) echo "Error: Invalid mode in $SETTINGS_FILE." >&2; return 1 ;;
+    esac
+}
+
+save_configuration() {
+    local mode="$1" container_name="$2" temp_file
+    if ! mkdir -p "$SETTINGS_DIR"; then
+        echo "Error: Could not create $SETTINGS_DIR." >&2
+        return 1
+    fi
+    temp_file=$(mktemp "$SETTINGS_DIR/settings.XXXXXX") || return 1
+    if ! printf '%s\n%s\n' "$mode" "$container_name" > "$temp_file" ||
+       ! mv -f -- "$temp_file" "$SETTINGS_FILE"; then
+        rm -f -- "$temp_file"
+        echo "Error: Could not save configuration to $SETTINGS_FILE." >&2
+        return 1
+    fi
+}
+
+update_files() {
+    local install_dir="$CORE_SCRIPT_SOURCE_DIR" file staging_dir
+    local base_url="https://raw.githubusercontent.com/shdeva/ollama-cleanup/main"
+    local files=(ollama-cleanup.sh config setup.sh uninstall.sh README.md .gitattributes)
+
+    echo "Downloading the latest utility files..."
+    staging_dir=$(mktemp -d "$install_dir/.update.XXXXXXXX") || return 1
+    for file in "${files[@]}"; do
+        if ! curl -fsSL "$base_url/$file" -o "$staging_dir/$file"; then
+            echo "Error: Could not download $file; installed files were not changed." >&2
+            rm -rf -- "$staging_dir"
+            return 1
+        fi
+    done
+    for file in ollama-cleanup.sh config setup.sh uninstall.sh; do
+        if ! bash -n "$staging_dir/$file" || ! chmod +x "$staging_dir/$file"; then
+            echo "Error: Downloaded $file is invalid; installed files were not changed." >&2
+            rm -rf -- "$staging_dir"
+            return 1
+        fi
+    done
+    for file in "${files[@]}"; do
+        if ! mv -f -- "$staging_dir/$file" "$install_dir/$file"; then
+            echo "Error: Could not install $file; rerun configuration to retry the update." >&2
+            rm -rf -- "$staging_dir"
+            return 1
+        fi
+    done
+    rmdir -- "$staging_dir"
+    echo "Update complete. The updated utility will run on your next launch."
+}
+
+reconfigure() {
+    echo -e "\n--- Update and Reconfigure Ollama Environment ---"
+    if ! update_files; then
+        echo "Configuration was not changed." >&2
+        return 1
+    fi
+    # Load the updated prompts before asking for the user's selection.
+    if ! source "$CORE_SCRIPT_SOURCE_DIR/config"; then
+        echo "Error: Could not load the updated configuration helper." >&2
+        return 1
+    fi
+    configure_environment
+}
+
+configure_environment() {
+    echo -e "\n--- Ollama Deployment Detection ---"
+    read -r -p "Type 'system' or 'container': " DEPLOYMENT_TYPE
+
+    case "$DEPLOYMENT_TYPE" in
+        container)
+            local container_name
+            read -r -p "Container name (e.g., ollama): " container_name
+            if [[ ! "$container_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
+                echo "ERROR: Enter a valid Docker container name."
+                return 1
+            fi
+            save_configuration container "$container_name" || return 1
+            CONTAINER_NAME="$container_name"
+            OLLAMA_CMD="docker exec \"$CONTAINER_NAME\" ollama"
+            echo "Configuration set for container: $CONTAINER_NAME"
+            ;;
+        system)
+            save_configuration system "" || return 1
+            CONTAINER_NAME=""
+            OLLAMA_CMD="ollama"
+            echo "Configuration set for system Ollama."
+            ;;
+        *)
+            echo "INVALID INPUT: Please enter 'system' or 'container'. Aborting reconfiguration."
+            return 1
+            ;;
+    esac
+}

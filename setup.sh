@@ -11,7 +11,7 @@ if [[ -n "${BASH_SOURCE[0]}" && -f "${BASH_SOURCE[0]}" ]]; then
 fi
 
 mkdir -p "$install_dir"
-for file in ollama-cleanup.sh setup.sh uninstall.sh; do
+for file in ollama-cleanup.sh config setup.sh uninstall.sh; do
     if [[ -n "$source_dir" && -f "$source_dir/$file" ]]; then
         if [[ "$source_dir/$file" != "$install_dir/$file" ]]; then
             cp "$source_dir/$file" "$install_dir/$file"
@@ -32,4 +32,4 @@ else
     echo "Added ollama-clean to $profile_file."
 fi
 
-echo "Setup complete. Run 'source ~/.profile' or start a new shell, then run ollama-clean."
+echo "Setup complete. If you ran setup directly, run 'source ~/.profile' in your shell, then run ollama-clean."

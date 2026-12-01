@@ -1,14 +1,13 @@
 # Quick Setup: Ollama Cleanup Utility
 
-Run the following single command in your terminal to clone the repository and set up the entire utility suite:
+Run the following command to download and install the utility:
 
 ```bash
-curl -fsSL https://github.com/shdeva/ollama-cleanup/raw/main/setup.sh | bash
+(set -o pipefail; curl -fsSL https://github.com/shdeva/ollama-cleanup/raw/main/setup.sh | bash) && source ~/.profile
 ```
 
-This command will:
-1.  Download the entire project structure.
-2.  Run the `setup.sh` script found in the repository.
-3.  Configure your environment by setting up the necessary aliases and executables in `~/.local/bin/ollama-cleanup`.
+The installer places the scripts and the interactive `config` helper in `~/.local/bin/ollama-cleanup` and adds an `ollama-clean` alias to `~/.profile`. The command above reloads the profile in your current shell after installation.
 
-After running this, Ollama Cleanup can be invoked with terminal command `ollama-clean`. It is a self contained utility with options to uninstall or re-run the interactive setup script. Re-running the setup will re-clone the github files, applying any updates.
+Run `ollama-clean` and select **R** to download the latest files and then choose system Ollama or enter a Docker container name. The updated utility takes effect on the next launch. The selection is saved in `~/.config/ollama-cleanup/settings` and restored on later runs. The default is system Ollama until a selection is saved. If the download fails, the installed files and saved selection are left unchanged.
+
+Select **U** in the main menu to uninstall. After confirmation, this removes the installed utility, its saved settings, and the alias added to `~/.profile`. Run `unalias ollama-clean` in an open shell to clear the alias there.
