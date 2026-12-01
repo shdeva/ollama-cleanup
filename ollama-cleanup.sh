@@ -3,7 +3,7 @@
 
 # --- Configuration Variables (These will be set by the script itself) ---
 CONTAINER_NAME=""
-OLLAMA_CMD=""
+OLLAMA_CMD="ollama"
 CORE_SCRIPT_SOURCE_DIR="$( cd "$(dirname "${BASH_SOURCE[0]}")" && pwd )" # Directory where this script resides
 
 # --- Utility Functions ---
@@ -25,7 +25,7 @@ list_models() {
         mapfile -t MODEL_NAMES < <(ollama list | awk 'NR>1 {print $1}')
     elif [[ "$OLLAMA_CMD" == "docker exec \"$CONTAINER_NAME\" ollama" ]]; then
         # Container Mode Logic
-        if ! docker exec "$CONTAINER_NAME" $OLLAMA_CMD list > /dev/null 2>&1; then
+        if ! docker exec "$CONTAINER_NAME" ollama list > /dev/null 2>&1; then
             echo "Error: Could not list models."
             echo "Please ensure the Ollama container '$CONTAINER_NAME' is running."
             return 1
@@ -33,7 +33,7 @@ list_models() {
         
         MODEL_NAMES=()
         # Use awk to reliably extract the first column (model name) and skip the header.
-        mapfile -t MODEL_NAMES < <(docker exec "$CONTAINER_NAME" $OLLAMA_CMD list | awk 'NR>1 {print $1}')
+        mapfile -t MODEL_NAMES < <(docker exec "$CONTAINER_NAME" ollama list | awk 'NR>1 {print $1}')
     fi
 
     if [ ${#MODEL_NAMES[@]} -eq 0 ]; then
