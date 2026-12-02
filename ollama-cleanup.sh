@@ -140,10 +140,9 @@ uninstall_all_models() {
     else
         echo "Target: Docker container $CONTAINER_NAME"
     fi
-    read -r -p "Type YES to uninstall all listed models: " confirmation || return 1
+    read -r -p "Type YES to uninstall all listed models, or press Enter to cancel: " confirmation || return 1
     if [[ "$confirmation" != "YES" ]]; then
-        echo "Uninstall cancelled."
-        return 0
+        return 2
     fi
 
     for model_name in "${MODEL_NAMES[@]}"; do
@@ -225,7 +224,12 @@ main_loop() {
                 fi
                 ;;
             [Aa])
-                uninstall_all_models
+                if uninstall_all_models; then
+                    :
+                else
+                    status=$?
+                    [[ $status -eq 2 ]] && continue
+                fi
                 ;;
             [Rr])
                 if reconfigure; then
@@ -243,7 +247,9 @@ main_loop() {
                 fi
                 ;;
             [Qq])
-                echo "Exiting script."
+                if [[ -t 1 ]] && command -v clear >/dev/null 2>&1; then
+                    clear 2>/dev/null || true
+                fi
                 break
                 ;;
             *)
