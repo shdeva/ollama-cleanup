@@ -15,32 +15,49 @@ fi
 
 # Function to run model listing (system or container specific)
 list_models() {
+    local output model_name model_size
     echo 
     echo "Fetching installed models..."
     
     if [[ "$OLLAMA_CMD" == "ollama" ]]; then
         # System Mode Logic
-        if ! ollama list > /dev/null 2>&1; then
+        if ! output=$(ollama list); then
             echo "Error: Could not list models."
             echo "Please ensure Ollama is installed and executable in your PATH."
             return 1
         fi
         
-        # Capture model names using standard system 'ollama list' output
-        MODEL_NAMES=()
-        mapfile -t MODEL_NAMES < <(ollama list | awk 'NR>1 {print $1}')
     elif [[ "$OLLAMA_CMD" == "docker exec \"$CONTAINER_NAME\" ollama" ]]; then
         # Container Mode Logic
-        if ! docker exec "$CONTAINER_NAME" ollama list > /dev/null 2>&1; then
+        if ! output=$(docker exec "$CONTAINER_NAME" ollama list); then
             echo "Error: Could not list models."
             echo "Please ensure the Ollama container '$CONTAINER_NAME' is running."
             return 1
         fi
         
-        MODEL_NAMES=()
-        # Use awk to reliably extract the first column (model name) and skip the header.
-        mapfile -t MODEL_NAMES < <(docker exec "$CONTAINER_NAME" ollama list | awk 'NR>1 {print $1}')
+    else
+        echo "Error: Invalid Ollama configuration."
+        return 1
     fi
+
+    MODEL_NAMES=()
+    MODEL_SIZES=()
+    while IFS=$'\t' read -r model_name model_size; do
+        [[ -n "$model_name" ]] || continue
+        MODEL_NAMES+=("$model_name")
+        MODEL_SIZES+=("$model_size")
+    done < <(printf '%s\n' "$output" | awk 'NR > 1 && NF {
+        size = $3
+        if ($4 ~ /^[KMGTPE]?i?B$/) size = size $4
+        if (size ~ /^[0-9]+([.][0-9]+)?[[:alpha:]]+$/) {
+            unit = size
+            sub(/^[0-9]+([.][0-9]+)?/, "", unit)
+            size = sprintf("%.1f%s", size + 0, unit)
+        } else {
+            size = "?"
+        }
+        print $1 "\t" size
+    }')
 
     if [ ${#MODEL_NAMES[@]} -eq 0 ]; then
         echo "No models found."
@@ -77,6 +94,81 @@ uninstall_model() {
     fi
 }
 
+# List the target models and require explicit confirmation before removing them.
+uninstall_all_models() {
+    local model_name confirmation total_size failed=0
+
+    if ! list_models; then
+        return 1
+    fi
+    if (( ${#MODEL_NAMES[@]} == 0 )); then
+        return 0
+    fi
+
+    echo
+    total_size=$(printf '%s\n' "${MODEL_SIZES[@]}" | awk '
+        {
+            value = $0
+            unit = value
+            sub(/^[0-9]+([.][0-9]+)?/, "", unit)
+            number = value
+            sub(/[^0-9.].*$/, "", number)
+            if (number !~ /^[0-9]+([.][0-9]+)?$/) { unknown = 1; next }
+            if (unit == "B") factor = 1
+            else if (unit == "KB") factor = 1000
+            else if (unit == "MB") factor = 1000000
+            else if (unit == "GB") factor = 1000000000
+            else if (unit == "TB") factor = 1000000000000
+            else if (unit == "KiB") factor = 1024
+            else if (unit == "MiB") factor = 1048576
+            else if (unit == "GiB") factor = 1073741824
+            else if (unit == "TiB") factor = 1099511627776
+            else { unknown = 1; next }
+            total += number * factor
+        }
+        END {
+            if (unknown) print "unknown"
+            else if (total >= 1000000000000) printf "%.1f TB", total / 1000000000000
+            else if (total >= 1000000000) printf "%.1f GB", total / 1000000000
+            else if (total >= 1000000) printf "%.1f MB", total / 1000000
+            else if (total >= 1000) printf "%.1f KB", total / 1000
+            else printf "%.1f B", total
+        }')
+    echo "Total listed model size: $total_size (actual space freed may vary)."
+    if [[ "$OLLAMA_CMD" == "ollama" ]]; then
+        echo "Target: system Ollama"
+    else
+        echo "Target: Docker container $CONTAINER_NAME"
+    fi
+    read -r -p "Type YES to uninstall all listed models: " confirmation || return 1
+    if [[ "$confirmation" != "YES" ]]; then
+        echo "Uninstall cancelled."
+        return 0
+    fi
+
+    for model_name in "${MODEL_NAMES[@]}"; do
+        if [[ "$OLLAMA_CMD" == "ollama" ]]; then
+            if ! ollama rm "$model_name"; then
+                echo "Error: Failed to uninstall $model_name." >&2
+                failed=1
+            fi
+        elif [[ "$OLLAMA_CMD" == "docker exec \"$CONTAINER_NAME\" ollama" ]]; then
+            if ! docker exec "$CONTAINER_NAME" ollama rm "$model_name"; then
+                echo "Error: Failed to uninstall $model_name." >&2
+                failed=1
+            fi
+        else
+            echo "Error: Invalid Ollama configuration." >&2
+            return 1
+        fi
+    done
+    if (( failed )); then
+        echo "Some models could not be uninstalled."
+        return 1
+    fi
+    echo "All listed models were uninstalled."
+}
+
 # --- Interactive Menu ---
 
 # Main loop
@@ -93,11 +185,12 @@ main_loop() {
         echo "Select an action:"
         echo
         echo "  [L] List Models"
+        echo "  [A] Uninstall All Models"
         echo "  [R] Update & Reconfigure Utility"
         echo "  [U] Uninstall Utility"
         echo "  [Q] Quit"
         echo
-        read -r -p "Action? [L/R/U/Q]: " action
+        read -r -p "Action? [L/A/R/U/Q]: " action
 
         case "$action" in
             [Ll])
@@ -111,7 +204,7 @@ main_loop() {
                 echo "Available Models:"
                 for i in "${!MODEL_NAMES[@]}"; do
                     model_name=${MODEL_NAMES[$i]}
-                    echo "$((i+1)). $model_name"
+                    echo "$((i+1)). [${MODEL_SIZES[$i]}] $model_name"
                 done
                 echo "================================================="
 
@@ -130,6 +223,9 @@ main_loop() {
                 else
                     echo "Invalid input. Exiting cleanup mode."
                 fi
+                ;;
+            [Aa])
+                uninstall_all_models
                 ;;
             [Rr])
                 if reconfigure; then
