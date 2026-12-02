@@ -94,6 +94,74 @@ uninstall_model() {
     fi
 }
 
+# Validate the entire selection before asking for confirmation or removing models.
+uninstall_selected_models() {
+    local selection="$1" number index existing duplicate model_name confirmation failed=0
+    local max_number=${#MODEL_NAMES[@]}
+    local -a numbers=() selected_indices=()
+
+    if [[ ! "$selection" =~ ^[[:space:]]*[0-9]+([[:space:]]*,[[:space:]]*[0-9]+)*[[:space:]]*$ ]]; then
+        echo "Invalid selection. Enter numbers separated by commas."
+        return 1
+    fi
+    selection=${selection//[[:space:]]/}
+    IFS=',' read -r -a numbers <<< "$selection"
+    for number in "${numbers[@]}"; do
+        while [[ ${#number} -gt 1 && "$number" == 0* ]]; do number=${number:1}; done
+        if [[ ${#number} -gt ${#max_number} ]]; then
+            echo "Invalid model number: $number. No models were removed."
+            return 1
+        fi
+        index=$((10#$number - 1))
+        if (( index < 0 || index >= ${#MODEL_NAMES[@]} )); then
+            echo "Invalid model number: $number. No models were removed."
+            return 1
+        fi
+        duplicate=false
+        for existing in "${selected_indices[@]}"; do
+            [[ "$existing" == "$index" ]] && duplicate=true
+        done
+        [[ "$duplicate" == true ]] || selected_indices+=("$index")
+    done
+
+    if (( ${#selected_indices[@]} == 1 )); then
+        uninstall_model "${MODEL_NAMES[${selected_indices[0]}]}"
+        return
+    fi
+
+    echo "Selected models:"
+    for index in "${selected_indices[@]}"; do
+        printf '  [%s] %s\n' "${MODEL_SIZES[$index]}" "${MODEL_NAMES[$index]}"
+    done
+    read -r -p "Uninstall these models? (y/N): " confirmation || return 1
+    if [[ ! "$confirmation" =~ ^[Yy]$ ]]; then
+        echo "Uninstall cancelled."
+        return 0
+    fi
+    for index in "${selected_indices[@]}"; do
+        model_name=${MODEL_NAMES[$index]}
+        if [[ "$OLLAMA_CMD" == "ollama" ]]; then
+            if ! ollama rm "$model_name"; then
+                echo "Error: Failed to uninstall $model_name." >&2
+                failed=1
+            fi
+        elif [[ "$OLLAMA_CMD" == "docker exec \"$CONTAINER_NAME\" ollama" ]]; then
+            if ! docker exec "$CONTAINER_NAME" ollama rm "$model_name"; then
+                echo "Error: Failed to uninstall $model_name." >&2
+                failed=1
+            fi
+        else
+            echo "Error: Invalid Ollama configuration." >&2
+            return 1
+        fi
+    done
+    if (( failed )); then
+        echo "Some selected models could not be uninstalled."
+        return 1
+    fi
+    echo "Selected models were uninstalled."
+}
+
 # List the target models and require explicit confirmation before removing them.
 uninstall_all_models() {
     local model_name confirmation total_size failed=0
@@ -207,20 +275,12 @@ main_loop() {
                 done
                 echo "================================================="
 
-                read -r -p "Enter the number of the model to uninstall, or 'q' to quit: " choice
+                read -r -p "Enter model numbers separated by commas, or 'q' to quit: " choice
 
-                if [[ "$choice" =~ ^[0-9]+$ ]]; then
-                    index=$((choice - 1))
-                    if [[ $index -ge 0 && $index -lt ${#MODEL_NAMES[@]} ]]; then
-                        SELECTED_MODEL=${MODEL_NAMES[$index]}
-                        uninstall_model "$SELECTED_MODEL"
-                    else
-                        echo "Error: Invalid number selected. Please choose a number from the list (1-${#MODEL_NAMES[@]})."
-                    fi
-                elif [[ "$choice" =~ ^[Qq]$ ]]; then
+                if [[ "$choice" =~ ^[Qq]$ ]]; then
                     continue
                 else
-                    echo "Invalid input. Exiting cleanup mode."
+                    uninstall_selected_models "$choice"
                 fi
                 ;;
             [Aa])
