@@ -275,7 +275,7 @@ main_loop() {
                 done
                 echo "================================================="
 
-                read -r -p "Enter model numbers separated by commas, or 'q' to quit: " choice
+                read -r -p "Enter model number (or numbers separated by commas) or 'q' to quit: " choice
 
                 if [[ "$choice" =~ ^[Qq]$ ]]; then
                     continue
