@@ -73,14 +73,22 @@ update_files() {
 }
 
 reconfigure() {
+    local choice
     echo -e "\n--- Update and Reconfigure Ollama Environment ---"
     if ! update_files; then
-        echo "Update failed. Continuing with the currently loaded configuration prompts." >&2
+        echo "Update failed. You can still change the configuration." >&2
     elif ! source "$CORE_SCRIPT_SOURCE_DIR/config"; then
         echo "Error: Could not load the updated configuration helper." >&2
         echo "Continuing with the currently loaded configuration prompts." >&2
     fi
-    configure_environment
+    while true; do
+        read -r -p "Change configuration or return to menu? [C/M]: " choice || return 1
+        case "$choice" in
+            [Cc]) configure_environment; return $? ;;
+            [Mm]) return 2 ;;
+            *) echo "Please enter C or M." ;;
+        esac
+    done
 }
 
 configure_environment() {

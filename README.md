@@ -1,4 +1,6 @@
-# Quick Setup: Ollama Cleanup Utility
+# Ollama Cleanup README
+
+Ollama Cleanup is a bash utility meant make managing your models a bit easier when using CLI Ollama on Linux, since the built in method is rather tedious.
 
 Run the following command to download and install the utility:
 
@@ -6,8 +8,8 @@ Run the following command to download and install the utility:
 (set -o pipefail; curl -fsSL https://github.com/shdeva/ollama-cleanup/raw/main/setup.sh | bash) && source ~/.profile
 ```
 
-The installer places the scripts and the interactive `config` helper in `~/.local/bin/ollama-cleanup` and adds an `ollama-clean` alias to `~/.profile`. On first install, it asks whether Ollama runs on the system or in a container and, for a container, asks for its name. The command above reloads the profile in your current shell after installation. An interactive terminal is required for the initial configuration.
+The installer clones the utility's scripts into `~/.local/bin/ollama-cleanup` and adds an alias to the current user's shell. Ollama Cleanup can then be invoked from the terminal at will with command `ollama-clean`.
 
-Run `ollama-clean` and select **R** to download the latest files and then change the deployment settings. The updated utility takes effect on the next launch. The selection is saved in `~/.config/ollama-cleanup/settings` and restored on later runs and reinstalls. If the download fails, the installed files remain unchanged and you can still change the deployment settings.
+Upon completing the install script will prompt for an initial setup so the utility can find your Ollama instance. It'll first ask whether Ollama is running on the bare `system` or in a `container`. It'll then ask you to enter the container name (**Remember:** case sensitive) if applicable.
 
-Select **U** in the main menu to uninstall. After confirmation, this removes the installed utility, its saved settings, and the alias added to `~/.profile`. Run `unalias ollama-clean` in an open shell to clear the alias there.
+You can re-run the initial setup from the main menu at any time using option `[R] Update & Reconfigure Environment`. Doing so will also self-update the utility from github. You may  completely uninstall Ollama Cleanup with option `[U] Uninstall Ollama Cleanup`.

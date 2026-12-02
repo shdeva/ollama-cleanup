@@ -81,8 +81,11 @@ uninstall_model() {
 # Main loop
 main_loop() {
     while true; do
+        if [[ -t 1 ]] && command -v clear >/dev/null 2>&1; then
+            clear 2>/dev/null || true
+        fi
         echo -e "\n================================================="
-        echo "Ollama Model Manager"
+        echo "Ollama Cleanup"
         echo "================================================="
         
         # 1. Display Options
@@ -119,13 +122,19 @@ main_loop() {
                     else
                         echo "Error: Invalid number selected. Please choose a number from the list (1-${#MODEL_NAMES[@]})."
                     fi
+                elif [[ "$choice" =~ ^[Qq]$ ]]; then
+                    echo "Returning to the main menu."
                 else
                     echo "Invalid input. Exiting cleanup mode."
-                    break
                 fi
                 ;;
             [Rr])
-                reconfigure
+                if reconfigure; then
+                    :
+                else
+                    status=$?
+                    [[ $status -eq 2 ]] && continue
+                fi
                 ;;
             [Uu])
                 if bash "$CORE_SCRIPT_SOURCE_DIR/uninstall.sh"; then
