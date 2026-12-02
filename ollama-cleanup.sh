@@ -90,10 +90,12 @@ main_loop() {
         
         # 1. Display Options
         echo "Select an action:"
+        echo
         echo "  [L] List Models & Uninstall"
         echo "  [R] Update & Reconfigure Environment"
         echo "  [U] Uninstall Ollama Cleanup"
         echo "  [Q] Quit"
+        echo
         read -r -p "Action? [L/R/U/Q]: " action
 
         case "$action" in
