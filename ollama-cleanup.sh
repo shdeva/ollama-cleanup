@@ -219,7 +219,7 @@ main_loop() {
                         echo "Error: Invalid number selected. Please choose a number from the list (1-${#MODEL_NAMES[@]})."
                     fi
                 elif [[ "$choice" =~ ^[Qq]$ ]]; then
-                    echo "Returning to the main menu."
+                    continue
                 else
                     echo "Invalid input. Exiting cleanup mode."
                 fi
