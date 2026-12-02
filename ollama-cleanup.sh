@@ -15,6 +15,7 @@ fi
 
 # Function to run model listing (system or container specific)
 list_models() {
+    echo 
     echo "Fetching installed models..."
     
     if [[ "$OLLAMA_CMD" == "ollama" ]]; then
@@ -91,9 +92,9 @@ main_loop() {
         # 1. Display Options
         echo "Select an action:"
         echo
-        echo "  [L] List Models & Uninstall"
-        echo "  [R] Update & Reconfigure Environment"
-        echo "  [U] Uninstall Ollama Cleanup"
+        echo "  [L] List Models"
+        echo "  [R] Update & Reconfigure Utility"
+        echo "  [U] Uninstall Utility"
         echo "  [Q] Quit"
         echo
         read -r -p "Action? [L/R/U/Q]: " action
