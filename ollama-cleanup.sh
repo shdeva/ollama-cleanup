@@ -236,17 +236,23 @@ uninstall_all_models() {
 # --- Interactive Menu ---
 
 settings_menu() {
-    local action
+    local action show_menu=true
     while true; do
-        echo -e "\n--- Settings ---"
-        echo "  [C] Check for Updates"
-        echo "  [R] Reconfigure"
-        echo "  [U] Uninstall Ollama Cleanup"
-        echo "  [B] Back to Main Menu"
+        if [[ "$show_menu" == true ]]; then
+            echo -e "\n--- Settings ---"
+            echo "  [C] Check for Updates"
+            echo "  [R] Reconfigure"
+            echo "  [U] Uninstall Ollama Cleanup"
+            echo "  [B] Back to Main Menu"
+        fi
         read -r -p "Action? [C/R/U/B]: " action || exit 0
 
+        show_menu=true
         case "$action" in
-            [Cc]) update_files ;;
+            [Cc])
+                update_files
+                show_menu=false
+                ;;
             [Rr]) configure_environment ;;
             [Uu])
                 if bash "$CORE_SCRIPT_SOURCE_DIR/uninstall.sh"; then
