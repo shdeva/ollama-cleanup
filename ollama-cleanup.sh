@@ -162,13 +162,10 @@ uninstall_selected_models() {
     echo "Selected models were uninstalled."
 }
 
-# List the target models and require explicit confirmation before removing them.
+# Require explicit confirmation before removing the models shown in the list.
 uninstall_all_models() {
     local model_name confirmation total_size failed=0
 
-    if ! list_models; then
-        return 1
-    fi
     if (( ${#MODEL_NAMES[@]} == 0 )); then
         return 0
     fi
@@ -238,6 +235,30 @@ uninstall_all_models() {
 
 # --- Interactive Menu ---
 
+settings_menu() {
+    local action
+    while true; do
+        echo -e "\n--- Settings ---"
+        echo "  [C] Check for Updates"
+        echo "  [R] Reconfigure"
+        echo "  [U] Uninstall Ollama Cleanup"
+        echo "  [B] Back to Main Menu"
+        read -r -p "Action? [C/R/U/B]: " action || exit 0
+
+        case "$action" in
+            [Cc]) update_files ;;
+            [Rr]) configure_environment ;;
+            [Uu])
+                if bash "$CORE_SCRIPT_SOURCE_DIR/uninstall.sh"; then
+                    exit 0
+                fi
+                ;;
+            [Bb]) return 0 ;;
+            *) echo "Invalid action selected." ;;
+        esac
+    done
+}
+
 # Main loop
 main_loop() {
     while true; do
@@ -252,12 +273,10 @@ main_loop() {
         echo "Select an action:"
         echo
         echo "  [L] List Models"
-        echo "  [A] Uninstall All Models"
-        echo "  [R] Update & Reconfigure Utility"
-        echo "  [U] Uninstall Utility"
+        echo "  [S] Settings"
         echo "  [Q] Quit"
         echo
-        read -r -p "Action? [L/A/R/U/Q]: " action
+        read -r -p "Action? [L/S/Q]: " action || break
 
         case "$action" in
             [Ll])
@@ -275,36 +294,17 @@ main_loop() {
                 done
                 echo "================================================="
 
-                read -r -p "Enter model number (or numbers separated by commas) or 'q' to quit: " choice
+                read -r -p "Enter model number or 'q' to quit. You may also enter multiple numbers separated by commas or A to uninstall all " choice || break
 
-                if [[ "$choice" =~ ^[Qq]$ ]]; then
-                    continue
-                else
-                    uninstall_selected_models "$choice"
-                fi
+                case "$choice" in
+                    [Qq]) continue ;;
+                    [Aa]) uninstall_all_models || { [[ $? -eq 2 ]] && continue; } ;;
+                    *) uninstall_selected_models "$choice" ;;
+                esac
                 ;;
-            [Aa])
-                if uninstall_all_models; then
-                    :
-                else
-                    status=$?
-                    [[ $status -eq 2 ]] && continue
-                fi
-                ;;
-            [Rr])
-                if reconfigure; then
-                    :
-                else
-                    status=$?
-                    [[ $status -eq 2 ]] && continue
-                fi
-                ;;
-            [Uu])
-                if bash "$CORE_SCRIPT_SOURCE_DIR/uninstall.sh"; then
-                    return 0
-                else
-                    echo "Uninstall cancelled or failed."
-                fi
+            [Ss])
+                settings_menu
+                continue
                 ;;
             [Qq])
                 if [[ -t 1 ]] && command -v clear >/dev/null 2>&1; then

@@ -14,6 +14,6 @@ The installer clones the utility's scripts into `~/.local/bin/ollama-cleanup` an
 
 Upon completing the install script will prompt for an initial setup so the utility can find your Ollama instance. It'll first ask whether Ollama is running on the bare `system` or in a docker `container`. It'll then ask you to enter the container name (**Remember:** case sensitive) if applicable.
 
-You can re-run the initial setup from the main menu at any time using option `[R] Update & Reconfigure Environment`. Doing so will also self-update the utility from github. You may  completely uninstall Ollama Cleanup with option `[U] Uninstall Ollama Cleanup`.
+Open `[S] Settings` from the main menu. Choose `[C] Check for Updates` to download and install the latest version from GitHub, `[R] Reconfigure` to change your Ollama deployment settings, or `[U] Uninstall Ollama Cleanup` to remove the utility. Choose `[B] Back to Main Menu` to return.
 
 NOTE: The automatic alias creation only completes if your system uses ~/.profiles. You'll have to manually make the edits if otherwise.
