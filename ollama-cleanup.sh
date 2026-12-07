@@ -294,7 +294,8 @@ main_loop() {
                 done
                 echo "================================================="
 
-                read -r -p "Enter model number or 'q' to quit. You may also enter multiple numbers separated by commas or A to uninstall all " choice || break
+                echo "Enter model number or 'q' to quit. You may also enter multiple numbers separated by commas or 'a' to uninstall all."
+                read -r -p "Action?: " choice || break
 
                 case "$choice" in
                     [Qq]) continue ;;
