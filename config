@@ -79,6 +79,7 @@ configure_environment() {
     case "$DEPLOYMENT_TYPE" in
         container)
             local container_name
+            echo "Remember: case sensitive."
             read -r -p "Container name (e.g., ollama): " container_name || return 1
             if [[ ! "$container_name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
                 echo "ERROR: Enter a valid Docker container name."
