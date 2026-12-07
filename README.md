@@ -2,7 +2,7 @@
 
 ![screenshot.png](https://raw.githubusercontent.com/shdeva/ollama-cleanup/refs/heads/main/screenshot.png)
 
-Ollama Cleanup is a bash utility meant make managing your models a bit easier when using CLI Ollama on Linux, since the built in method is rather tedious.
+Ollama Cleanup is a bash utility meant to make managing your models a bit easier when using CLI Ollama on Linux, since the built in method is rather tedious.
 
 Run the following command in your terminal to automaticallly download and install the utility:
 
@@ -14,6 +14,6 @@ The installer clones the utility's scripts into `~/.local/bin/ollama-cleanup` an
 
 Upon completing the install script will prompt for some info so the utility can find your Ollama instance. You need to tell it whether Ollama is running on the bare `system` or in a docker `container`, then it'll ask you to enter the container name (**Remember:** case sensitive) if applicable. This can be reconfigured at any time from the settings menu.
 
-The Settings menu also contains options to check and apply any updates from github or completely uninstall Ollama Cleanup.
+The Settings menu also contains options to check and apply any updates from GitHub or completely uninstall Ollama Cleanup.
 
 NOTE: The automatic alias creation only completes if your Linux install uses ~/.profiles. You'll have to manually make the alias if otherwise.
